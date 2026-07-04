@@ -61,9 +61,8 @@ export async function POST(request: NextRequest) {
 
 async function fetchGardenContext(): Promise<string | null> {
   try {
-    // Guest-mode reads go through the service-role client; the anon client would
-    // be blocked by RLS for the seeded (gardener_id NULL) garden. See
-    // lib/supabase/data.ts.
+    // Guest-mode reads use the shared server client — service-role when
+    // configured, otherwise anon + guest RLS policies. See lib/supabase/data.ts.
     const supabase = createGuestDataClient();
     const [{ data: plants }, { data: beds }] = await Promise.all([
       supabase.from("plants").select("name,type,qty,status,notes,sun").order("type"),

@@ -5,7 +5,35 @@ import { NextRequest } from "next/server";
 
 export async function GET() {
   const prompt = getTodaysPrompt();
-  return Response.json({ prompt });
+
+  // Current streak for the guest gardener — 0 unless the latest check-in was
+  // today or yesterday. Failures degrade to streak 0 so the prompt still loads.
+  let streak = 0;
+  let checkedInToday = false;
+  try {
+    const supabase = createGuestDataClient();
+    const { data: last } = await supabase
+      .from("checkins")
+      .select("streak_day, created_at")
+      .is("gardener_id", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (last?.created_at) {
+      const today = new Date().toISOString().split("T")[0];
+      const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+      const lastDate = last.created_at.split("T")[0];
+      checkedInToday = lastDate === today;
+      if (lastDate === today || lastDate === yesterday) {
+        streak = last.streak_day ?? 1;
+      }
+    }
+  } catch (error) {
+    console.error("Checkin streak lookup failed:", error);
+  }
+
+  return Response.json({ prompt, streak, checkedInToday });
 }
 
 export async function POST(request: NextRequest) {
@@ -16,9 +44,8 @@ export async function POST(request: NextRequest) {
       return Response.json({ error: "Add a reflection before saving." }, { status: 400 });
     }
 
-    // Guest-mode writes go through the service-role client — the anon client is
-    // blocked by RLS for guest (gardener_id NULL) check-ins. See
-    // lib/supabase/data.ts.
+    // Guest-mode writes use the shared server client — service-role when
+    // configured, otherwise anon + guest RLS policies. See lib/supabase/data.ts.
     const supabase = createGuestDataClient();
 
     // Find the most recent check-in for this gardener. `.eq(col, null)` does NOT
