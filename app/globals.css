@@ -3,38 +3,57 @@
 @tailwind utilities;
 
 :root {
-  --radius: 0.625rem;
-  --background: 250 249 247;
-  --foreground: 28 25 23;
+  --radius: 1rem;
 }
 
 @layer base {
   * {
-    @apply border-stone-200;
+    @apply border-mist;
   }
-  body {
-    @apply bg-stone-50 text-stone-900 antialiased;
-    font-feature-settings: "rlig" 1, "calt" 1;
-  }
-  /* Smooth scroll for the full page */
   html {
     scroll-behavior: smooth;
+  }
+  body {
+    @apply text-ink antialiased;
+    font-feature-settings: 'rlig' 1, 'calt' 1;
+    background-color: #fdfcf8;
+    background-image:
+      radial-gradient(48rem 32rem at 85% -5%, rgba(144, 190, 109, 0.12), transparent 60%),
+      radial-gradient(40rem 28rem at -10% 30%, rgba(163, 177, 138, 0.14), transparent 55%),
+      radial-gradient(44rem 30rem at 70% 105%, rgba(255, 215, 186, 0.18), transparent 60%);
+    background-attachment: fixed;
+  }
+  ::selection {
+    @apply bg-zen-200 text-forest-deep;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 @layer utilities {
-  /* Soft garden texture background for hero areas */
-  .bg-garden-wash {
-    background: linear-gradient(
-      135deg,
-      theme(colors.garden.50) 0%,
-      theme(colors.soil.50) 50%,
-      theme(colors.zen.50) 100%
-    );
+  /* Rice-paper glass — the mid layer of the Zen Eastern Nature system */
+  .glass {
+    @apply bg-white/70 backdrop-blur-xl border border-white/60;
   }
-  /* Subtle leaf-pattern divider */
-  .divider-leaf::after {
-    content: "🌿";
-    @apply block text-center my-4 opacity-30 text-lg;
+  .glass-strong {
+    @apply bg-white/85 backdrop-blur-2xl border border-white/70;
+  }
+  .glass-tint {
+    @apply bg-zen-50/60 backdrop-blur-xl border border-white/50;
+  }
+  /* Fading divider — disappears toward the edges */
+  .divider-fade {
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(27, 67, 50, 0.15), transparent);
+  }
+  .text-balance {
+    text-wrap: balance;
   }
 }

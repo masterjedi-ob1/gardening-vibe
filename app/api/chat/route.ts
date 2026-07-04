@@ -1,5 +1,6 @@
 import { createGuestDataClient } from "@/lib/supabase/data";
 import { formatGardenContext } from "@/lib/garden";
+import { formatWeatherContext, getGardenWeather } from "@/lib/almanac/weather";
 import { queryGardenKnowledge } from "@/lib/ai/notebooklm";
 import { COACH_NO_KEY, extractAssistantText } from "@/lib/ai/anthropic";
 import Anthropic from "@anthropic-ai/sdk";
@@ -31,14 +32,16 @@ export async function POST(request: NextRequest) {
 
     const lastUserMessage = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
-    // Fetch garden state + optional NotebookLM knowledge in parallel
-    const [gardenData, notebooklmContext] = await Promise.all([
+    // Fetch garden state, live weather, + optional NotebookLM knowledge in parallel
+    const [gardenData, weather, notebooklmContext] = await Promise.all([
       fetchGardenContext(),
+      getGardenWeather(),
       queryGardenKnowledge(lastUserMessage),
     ]);
 
     let systemPrompt = GREEN_THUMB_SYSTEM;
     if (gardenData) systemPrompt += `\n\n--- THEIR GARDEN (Summer 2026) ---\n${gardenData}`;
+    if (weather) systemPrompt += `\n\n--- GARDEN WEATHER (live, Open-Meteo) ---\n${formatWeatherContext(weather)}`;
     if (notebooklmContext) systemPrompt += `\n\n--- GARDENING KNOWLEDGE BASE ---\n${notebooklmContext}`;
 
     const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -61,9 +64,8 @@ export async function POST(request: NextRequest) {
 
 async function fetchGardenContext(): Promise<string | null> {
   try {
-    // Guest-mode reads go through the service-role client; the anon client would
-    // be blocked by RLS for the seeded (gardener_id NULL) garden. See
-    // lib/supabase/data.ts.
+    // Guest-mode reads use the shared server client — service-role when
+    // configured, otherwise anon + guest RLS policies. See lib/supabase/data.ts.
     const supabase = createGuestDataClient();
     const [{ data: plants }, { data: beds }] = await Promise.all([
       supabase.from("plants").select("name,type,qty,status,notes,sun").order("type"),
