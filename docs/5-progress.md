@@ -40,6 +40,20 @@
   real garden; `/api/diagnose` returns structured result via claude-haiku-vision
   fallback; voice APIs feature-detected in browser.
 
+### Almanac integrations (same day, second pass)
+- **Open-Meteo** (open-source, keyless): `lib/almanac/weather.ts` — current
+  conditions, 3-day outlook, soil temp/moisture at 6 cm, ET₀-based watering
+  hints, frost alerts. 30-min server cache. Location via `GARDEN_LAT/LON/TZ`
+  (defaults to Great Lakes / Cleveland).
+- **Moon almanac**: `lib/almanac/moon.ts` — pure-math phase + garden note, no API.
+- Dashboard "Garden Sky" glass card; `/api/chat` now grounds the coach in live
+  weather (verified: it cited real soil moisture + rain outlook).
+- 9 new unit tests (56 total). Bug caught in QA: Open-Meteo returns ET₀ in
+  inches when `precipitation_unit=inch` — converted to mm before thresholds.
+- Vision note: no HF/OpenRouter token can be created non-interactively, so
+  Qwen2.5-VL stays one paste away (`VISION_PROVIDER` + `VISION_API_KEY`);
+  Claude vision fallback remains active and verified.
+
 ### Remaining for Chris
 1. **Vercel env vars** for gardening-vibe.vercel.app must be updated to the new
    Supabase URL/anon key + working ANTHROPIC_API_KEY, then redeploy from main

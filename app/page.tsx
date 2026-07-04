@@ -13,6 +13,7 @@ import { getTodaysPrompt } from '@/lib/ai/prompts';
 import { createGuestDataClient } from '@/lib/supabase/data';
 import { LogoMark } from '@/components/brand/Logo';
 import { zenLevel } from '@/lib/zen';
+import { GardenSky } from '@/components/almanac/GardenSky';
 
 export const revalidate = 0;
 
@@ -160,6 +161,11 @@ export default async function Home() {
           </p>
         </Link>
       </section>
+
+      {/* Garden sky — live weather, soil, and moon */}
+      <div className="animate-fade-in">
+        <GardenSky />
+      </div>
 
       {/* Garden pulse — live stats */}
       <section aria-label="Garden overview" className="animate-fade-in">

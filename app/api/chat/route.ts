@@ -1,5 +1,6 @@
 import { createGuestDataClient } from "@/lib/supabase/data";
 import { formatGardenContext } from "@/lib/garden";
+import { formatWeatherContext, getGardenWeather } from "@/lib/almanac/weather";
 import { queryGardenKnowledge } from "@/lib/ai/notebooklm";
 import { COACH_NO_KEY, extractAssistantText } from "@/lib/ai/anthropic";
 import Anthropic from "@anthropic-ai/sdk";
@@ -31,14 +32,16 @@ export async function POST(request: NextRequest) {
 
     const lastUserMessage = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
-    // Fetch garden state + optional NotebookLM knowledge in parallel
-    const [gardenData, notebooklmContext] = await Promise.all([
+    // Fetch garden state, live weather, + optional NotebookLM knowledge in parallel
+    const [gardenData, weather, notebooklmContext] = await Promise.all([
       fetchGardenContext(),
+      getGardenWeather(),
       queryGardenKnowledge(lastUserMessage),
     ]);
 
     let systemPrompt = GREEN_THUMB_SYSTEM;
     if (gardenData) systemPrompt += `\n\n--- THEIR GARDEN (Summer 2026) ---\n${gardenData}`;
+    if (weather) systemPrompt += `\n\n--- GARDEN WEATHER (live, Open-Meteo) ---\n${formatWeatherContext(weather)}`;
     if (notebooklmContext) systemPrompt += `\n\n--- GARDENING KNOWLEDGE BASE ---\n${notebooklmContext}`;
 
     const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
